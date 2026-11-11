@@ -390,6 +390,35 @@ static inline int net_tcp_put(struct net_context *context, bool force_close)
 }
 #endif
 
+/**
+ * @brief Free a TCP connection that was allocated but never used
+ *
+ * Frees the connection that net_tcp_get() allocated for the net_context
+ * right away, without the close procedure, if it is still in its initial
+ * state. Used when the context ended up on an offloaded interface.
+ *
+ * The caller must not hold the context lock.
+ *
+ * @param context Network context
+ * @param tcp The context's TCP connection, read while the caller still
+ *            owned the context
+ *
+ * @retval 0 The connection was freed.
+ * @retval -ENOENT No connection, or the context no longer owns it.
+ * @retval -EBUSY The connection has been used.
+ */
+#if defined(CONFIG_NET_NATIVE_TCP)
+int net_tcp_free_unused(struct net_context *context, void *tcp);
+#else
+static inline int net_tcp_free_unused(struct net_context *context, void *tcp)
+{
+	ARG_UNUSED(context);
+	ARG_UNUSED(tcp);
+
+	return -ENOENT;
+}
+#endif
+
 #define NET_TCP_MAX_OPT_SIZE  12
 
 #if defined(CONFIG_NET_TEST) && defined(CONFIG_NET_NATIVE_TCP)

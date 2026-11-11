@@ -747,8 +747,23 @@ int net_context_put(struct net_context *context)
 
 	if (IS_ENABLED(CONFIG_NET_OFFLOAD) &&
 	    net_if_is_ip_offloaded(net_context_get_iface(context))) {
+		/* net_context_get() allocates a native TCP connection when the
+		 * default interface is not offloaded, before the context is bound
+		 * to an interface. The offloaded interface never used it, free it
+		 * before the context can be reused. Read it first: a driver may
+		 * release the context in its put.
+		 */
+		void *tcp = NULL;
+
+#if defined(CONFIG_NET_TCP)
+		tcp = context->tcp;
+#endif
+
 		ret = net_offload_put(net_context_get_iface(context), context);
 		k_mutex_unlock(&context->lock);
+
+		(void)net_tcp_free_unused(context, tcp);
+
 		context->flags &= ~NET_CONTEXT_IN_USE;
 		return ret;
 	}
