@@ -1,0 +1,7 @@
+common:
+  depends_on: netif
+  tags:
+    - net
+    - tcp
+tests:
+  net.context.offload: {}
